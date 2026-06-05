@@ -1,0 +1,149 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum StatusPeca {
+  EM_PRODUCAO
+  EM_TRANSPORTE
+  PRONTA
+}
+
+enum StatusEtapa {
+  PENDENTE
+  ANDAMENTO
+  CONCLUIDA
+}
+
+enum ResultadoTeste {
+  APROVADO
+  REPROVADO
+}
+
+enum NivelPermissao {
+  ADMINISTRADOR
+  ENGENHEIRO
+  OPERADOR
+}
+
+enum TipoPeca {
+  NACIONAL
+  IMPORTADA
+}
+
+enum TipoTeste {
+  ELETRICO
+  HIDRAULICO
+  AERODINAMICO
+}
+
+enum TipoAeronave {
+  COMERCIAL
+  MILITAR
+}
+
+model Aeronave {
+  id            Int             @id @default(autoincrement())
+
+  codigo        String          @unique
+  modelo        String
+  tipo          TipoAeronave
+  capacidade    Int
+  alcance       Float
+
+  createdAt     DateTime        @default(now())
+
+  pecas         Peca[]
+  etapas        Etapa[]
+  testes        Teste[]
+  relatorios    Relatorio[]
+}
+
+model Peca {
+  id            Int             @id @default(autoincrement())
+
+  nome          String
+  tipo          TipoPeca
+  fornecedor    String
+  status        StatusPeca
+
+  createdAt     DateTime        @default(now())
+
+  aeronaveId    Int
+  aeronave      Aeronave        @relation( fields: [aeronaveId], references: [id], onDelete: Cascade)
+}
+
+model Funcionario {
+  id                  Int                 @id @default(autoincrement())
+
+  nome                String
+  telefone            String
+  endereco            String
+  usuario             String              @unique
+  senha               String
+
+  nivelPermissao      NivelPermissao
+
+  createdAt           DateTime            @default(now())
+
+  etapas              EtapaFuncionario[]
+}
+
+model Etapa {
+  id              Int                 @id @default(autoincrement())
+
+  nome            String
+  prazo           DateTime
+  status          StatusEtapa
+
+  createdAt       DateTime            @default(now())
+
+  aeronaveId      Int
+  aeronave        Aeronave            @relation( fields: [aeronaveId], references: [id], onDelete: Cascade)
+
+  funcionarios    EtapaFuncionario[]
+}
+
+model EtapaFuncionario {
+  id              Int             @id @default(autoincrement())
+
+  etapaId         Int
+  funcionarioId   Int
+
+  createdAt       DateTime        @default(now())
+
+  etapa           Etapa           @relation(fields: [etapaId], references: [id], onDelete: Cascade)
+
+  funcionario     Funcionario     @relation(fields: [funcionarioId], references: [id], onDelete: Cascade)
+
+  @@unique([etapaId, funcionarioId])
+}
+
+model Teste {
+  id              Int                 @id @default(autoincrement())
+
+  tipo            TipoTeste
+  resultado       ResultadoTeste
+
+  createdAt       DateTime            @default(now())
+
+  aeronaveId      Int
+  aeronave        Aeronave            @relation(fields: [aeronaveId], references: [id], onDelete: Cascade)
+}
+
+model Relatorio {
+  id              Int                 @id @default(autoincrement())
+
+  cliente         String
+  dataEntrega     DateTime
+  conteudo        String?
+
+  createdAt       DateTime            @default(now())
+
+  aeronaveId      Int
+  aeronave        Aeronave            @relation(fields: [aeronaveId], references: [id], onDelete: Cascade)
+}
